@@ -25,6 +25,41 @@ send_email_campaign($ccai);
 # Example 3: Schedule an email campaign for future delivery
 schedule_email_campaign($ccai);
 
+# Example 4: Send a single email to an existing contact
+send_email_to_contact($ccai);
+
+# Example 4: Send a single email to an existing contact
+sub send_email_to_contact {
+    my ($ccai) = @_;
+
+    print "Example 4: Send an email to an existing contact\n";
+    print "=" x 50 . "\n";
+
+    my $senders = $ccai->email->get_senders();
+    if ($senders->{success}) {
+        for my $s (@{ $senders->{data} }) {
+            print "Sender: $s->{senderName} <$s->{senderEmail}> default=$s->{default}\n";
+        }
+    } else {
+        print "Failed to get senders: $senders->{error}\n";
+    }
+
+    my $contact_id = $ENV{CCAI_TEST_CONTACT_ID} || 'YOUR_CONTACT_ID';
+    my $response = $ccai->email->send_to_contact(
+        $contact_id,
+        'Hello from the CCAI Perl SDK',
+        '<p>This email was sent to a single contact.</p>'
+    );
+
+    if ($response->{success}) {
+        print "Email queued: MessageId=$response->{data}{messageId}, Status=$response->{data}{status}\n";
+    } else {
+        print "Failed to send email to contact: $response->{error}\n";
+    }
+
+    print "\n";
+}
+
 # Example 1: Send a single email
 sub send_single_email {
     my ($ccai) = @_;

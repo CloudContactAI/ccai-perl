@@ -21,6 +21,7 @@ WriteMakefile(
     PREREQ_PM => {
         'LWP::UserAgent'        => '0',
         'JSON'                  => '0',
+        'URI::Escape'           => '0',
         'HTTP::Request::Common' => '0',
         'File::Basename'        => '0',
         'MIME::Base64'          => '0',

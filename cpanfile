@@ -1,5 +1,6 @@
 requires 'LWP::UserAgent';
 requires 'JSON';
+requires 'URI::Escape';
 requires 'HTTP::Request::Common';
 requires 'File::Basename';
 requires 'MIME::Base64';
