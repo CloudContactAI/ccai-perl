@@ -1,9 +1,9 @@
 #!/usr/bin/env perl
 
-# CCAI Perl SDK Integration Tests — 54 tests
+# CCAI Perl SDK Integration Tests — 58 tests
 # Covers: SMS (1-6), MMS (7-17), Email (18-22), Webhook (23-29), Contact (30-31),
 #         Brands (32-36), Campaigns (37-42), ContactValidator (43-46), Negative cases (47-52),
-#         SMS Templates (53-54)
+#         SMS Templates (53-54), Contact sends (55-58)
 #
 # Test results use three states:
 #   PASS — the test ran and all assertions held
@@ -789,6 +789,41 @@ run_test('53 SMS send_with_template', sub {
 run_test('54 SMS send_single_with_template', sub {
     my $res = $ccai->sms->send_single_with_template($first1, $last1, $phone1, $template_id, 'Perl Single Template Test');
     assert_send_response($res);
+});
+
+# ---------------------------------------------------------------------------
+# Contact sends (55–58) — need CCAI_TEST_CONTACT_ID (an existing contact)
+# ---------------------------------------------------------------------------
+print "\n--- Contact sends ---\n";
+my $contact_id = $ENV{CCAI_TEST_CONTACT_ID} // '';
+
+run_test('55 SMS send_to_contact', sub {
+    skip_test('CCAI_TEST_CONTACT_ID not set') unless $contact_id ne '';
+    my $res = $ccai->sms->send_to_contact($contact_id, 'Hello contact from Perl SDK!');
+    assert_send_response($res);
+});
+
+run_test('56 SMS send_to_contact (MMS)', sub {
+    skip_test('CCAI_TEST_CONTACT_ID not set') unless $contact_id ne '';
+    skip_test('dependency test 07 failed') unless $file_key;
+    skip_test('dependency test 08 failed') unless $upload_ok;
+    my $res = $ccai->sms->send_to_contact($contact_id, 'MMS to contact from Perl SDK!', $file_key);
+    assert_send_response($res);
+});
+
+run_test('57 Email get_senders', sub {
+    my $res = $ccai->email->get_senders();
+    assert_success($res);
+    die "senders is not an array" unless ref $res->{data} eq 'ARRAY';
+    die "no senders returned" unless @{ $res->{data} };
+    die "sender has no senderEmail" unless $res->{data}[0]{senderEmail};
+});
+
+run_test('58 Email send_to_contact', sub {
+    skip_test('CCAI_TEST_CONTACT_ID not set') unless $contact_id ne '';
+    my $res = $ccai->email->send_to_contact($contact_id, 'Perl SDK contact email', '<p>Hello contact from Perl SDK!</p>');
+    assert_success($res);
+    die "response has no messageId" unless $res->{data}{messageId};
 });
 
 1;

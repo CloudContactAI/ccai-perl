@@ -5,6 +5,7 @@ use warnings;
 use 5.016;
 
 use Carp qw(croak);
+use URI::Escape qw(uri_escape_utf8);
 
 =head1 NAME
 
@@ -264,6 +265,46 @@ sub send_single_with_template {
     my ($self, $firstName, $lastName, $phone, $template_id, $title, $sender_phone, $options) = @_;
     my $account = { firstName => $firstName, lastName => $lastName, phone => $phone };
     return $self->send_with_template([$account], $template_id, $title, $sender_phone, $options);
+}
+
+=head2 send_to_contact($contact_id, $message, $picture_file_key)
+
+Send a single SMS (or MMS when C<$picture_file_key> is given) to an existing contact.
+
+    my $response = $sms->send_to_contact('contact-id-123', 'Hello from the SDK!');
+
+    # MMS: pass the file key of an uploaded picture
+    $response = $sms->send_to_contact('contact-id-123', 'Check this out!', 'clientId/campaign/photo.png');
+
+Parameters:
+- contact_id: Contact ID (the contact's userClientId is also accepted by the API)
+- message: Message content
+- picture_file_key: Optional file key of an uploaded picture
+
+Returns a hash reference:
+- success: 1 for success, 0 for failure
+- data: Response data (on success)
+- error: Error message (on failure; for example "API Error: 404 ..." when the contact does not exist)
+
+Empty C<contact_id> or C<message> fail locally and no HTTP call is made.
+
+=cut
+
+sub send_to_contact {
+    my ($self, $contact_id, $message, $picture_file_key) = @_;
+
+    unless (defined $contact_id && $contact_id ne '') {
+        return { success => 0, error => 'Contact ID is required' };
+    }
+    unless (defined $message && $message ne '') {
+        return { success => 0, error => 'Message is required' };
+    }
+
+    my $endpoint = '/v2/messages/contact/' . uri_escape_utf8($contact_id) . '/send';
+    my $body = { message => $message };
+    $body->{pictureFileKey} = $picture_file_key if defined $picture_file_key && $picture_file_key ne '';
+
+    return $self->{ccai}->request('POST', $endpoint, $body);
 }
 
 1;

@@ -98,8 +98,20 @@ sub main {
 
     print "\n";
 
-    # Example 3: Error handling demonstration
-    print "Example 3: Error handling demonstration\n";
+    # Example 3: Send a single SMS to an existing contact
+    if (my $contact_id = $ENV{CCAI_TEST_CONTACT_ID}) {
+        print "Example 3: Send SMS to an existing contact\n";
+        print "=" x 50 . "\n";
+        my $sent = $ccai->sms->send_to_contact($contact_id, "Hello from the Perl SDK!");
+        if ($sent->{success}) {
+            print "SMS sent to contact, ID: $sent->{data}{id}\n\n";
+        } else {
+            print "Failed to send SMS to contact: $sent->{error}\n\n";
+        }
+    }
+
+    # Example 4: Error handling demonstration
+    print "Example 4: Error handling demonstration\n";
     print "=" x 50 . "\n";
     
     # Try to send with invalid data

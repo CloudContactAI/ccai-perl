@@ -5,6 +5,7 @@ use warnings;
 use 5.016;
 
 use Carp qw(croak);
+use URI::Escape qw(uri_escape_utf8);
 
 =head1 NAME
 
@@ -407,6 +408,76 @@ sub send_single {
     $campaign->{text_content} = $text_content if defined $text_content && $text_content ne '';
     
     return $self->send_campaign($campaign, $options);
+}
+
+=head2 send_to_contact($contact_id, $subject, $message, $sender_email, $sender_name, $reply_email)
+
+Send a single email to an existing contact using the account's default campaign.
+The email is queued (status C<PENDING>) and delivered asynchronously.
+
+    my $response = $email->send_to_contact(
+        'contact-id-123',
+        'Welcome',
+        '<p>Hello, thanks for joining!</p>',
+        'noreply@yourcompany.com',   # sender_email (optional)
+        'Your Company',              # sender_name (optional)
+        'support@yourcompany.com'    # reply_email (optional)
+    );
+    print "Message ID: $response->{data}{messageId}\n" if $response->{success};
+
+C<$sender_email>, C<$sender_name> and C<$reply_email> are optional; the account defaults are used when they are omitted.
+
+Returns a hash reference:
+- success: 1 for success, 0 for failure
+- data: Hash reference with messageId, campaignId, contactId, email, subject, senderEmail, senderName, replyEmail and status
+- error: Error message (on failure)
+
+Empty C<contact_id>, C<subject> or C<message> fail locally and no HTTP call is made.
+
+=cut
+
+sub send_to_contact {
+    my ($self, $contact_id, $subject, $message, $sender_email, $sender_name, $reply_email) = @_;
+
+    unless (defined $contact_id && $contact_id ne '') {
+        return { success => 0, error => 'Contact ID is required' };
+    }
+    unless (defined $subject && $subject ne '') {
+        return { success => 0, error => 'Subject is required' };
+    }
+    unless (defined $message && $message ne '') {
+        return { success => 0, error => 'Message content is required' };
+    }
+
+    my $body = { subject => $subject, message => $message };
+    $body->{senderEmail} = $sender_email if defined $sender_email && $sender_email ne '';
+    $body->{senderName}  = $sender_name  if defined $sender_name  && $sender_name  ne '';
+    $body->{replyEmail}  = $reply_email  if defined $reply_email  && $reply_email  ne '';
+
+    return $self->_custom_request('POST', '/contacts/' . uri_escape_utf8($contact_id) . '/send', $body);
+}
+
+=head2 get_senders()
+
+List the senders available for the account.
+
+    my $response = $email->get_senders();
+    if ($response->{success}) {
+        for my $s (@{ $response->{data} }) {
+            print "$s->{senderName} <$s->{senderEmail}> default=$s->{default}\n";
+        }
+    }
+
+Returns a hash reference:
+- success: 1 for success, 0 for failure
+- data: Array reference of hash references with senderEmail, senderName, replyEmail and default
+- error: Error message (on failure)
+
+=cut
+
+sub get_senders {
+    my ($self) = @_;
+    return $self->_custom_request('GET', '/contacts/senders');
 }
 
 # Internal method to make a request to a custom API endpoint

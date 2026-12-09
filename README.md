@@ -202,6 +202,19 @@ if ($response->{success}) {
 
 The message body is resolved server-side from the template. Variable substitution (e.g. `${firstName}`) is applied automatically using the recipient's account data.
 
+### SMS/MMS to an existing contact
+
+```perl
+# SMS to a contact (by contact ID; the contact's userClientId also works)
+my $response = $ccai->sms->send_to_contact('contact-id-123', 'Hello from the SDK!');
+print "Message sent with ID: $response->{data}{id}\n" if $response->{success};
+
+# MMS to a contact (picture_file_key from the MMS upload workflow)
+$ccai->sms->send_to_contact('contact-id-123', 'Check this out!', 'clientId/campaign/photo.png');
+```
+
+An empty `contact_id` or `message` returns `{ success => 0, error => ... }` without calling the API. API errors (404 contact not found, 400, 426) return `{ success => 0, error => "API Error: ..." }`.
+
 ### MMS
 
 The MMS service automatically handles image uploading with MD5-based deduplication and auto-detects content type from the file extension (jpg, jpeg, png, gif).
@@ -276,6 +289,24 @@ my $campaign = {
 };
 
 my $campaign_response = $ccai->email->send_campaign($campaign);
+
+# Send a single email to an existing contact (by contact ID).
+# sender_email, sender_name and reply_email are optional; the account defaults are used when omitted.
+my $sent = $ccai->email->send_to_contact(
+    'contact-id-123',
+    'Welcome',
+    '<p>Hello, thanks for joining!</p>',
+    'noreply@yourcompany.com',    # sender_email
+    'Your Company',               # sender_name
+    'support@yourcompany.com'     # reply_email
+);
+print "Email queued with message ID: $sent->{data}{messageId}\n" if $sent->{success};
+
+# List the senders available for the account
+my $senders = $ccai->email->get_senders();
+if ($senders->{success}) {
+    print "$_->{senderName} <$_->{senderEmail}> default=$_->{default}\n" for @{ $senders->{data} };
+}
 ```
 
 ### Contact
